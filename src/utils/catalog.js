@@ -1,3 +1,5 @@
+export const PROMO_CODE = 'SALE10';
+
 export function getMinimumPrice(product) {
   const prices = product.colors.map((color) => Number(color.price)).filter(Number.isFinite);
   return prices.length ? Math.min(...prices) : 0;
@@ -53,7 +55,7 @@ export function updateVariantSearch(search, colorId, sizeId) {
 }
 
 export function getPromoDiscount(subtotal, promoCode) {
-  return promoCode === 'SALE10' ? Math.round(subtotal * 10) / 100 : 0;
+  return promoCode === PROMO_CODE ? Math.round(subtotal * 10) / 100 : 0;
 }
 
 export function readCart(storageKey) {
