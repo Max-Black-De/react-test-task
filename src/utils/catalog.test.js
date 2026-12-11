@@ -5,6 +5,7 @@ import {
   getPromoDiscount,
   getVariantSelection,
   hasAvailableStock,
+  readCart,
   updateVariantSearch,
   updateCartQuantity,
 } from './catalog';
@@ -36,4 +37,24 @@ test('catalog stock and cart totals use the selected product variant', () => {
   expect(updateVariantSearch('?color=1&size=1&source=catalog', 2, null)).toBe('?color=2&source=catalog');
   expect(getPromoDiscount(1000, 'SALE10')).toBe(100);
   expect(getPromoDiscount(1000, '')).toBe(0);
+});
+
+test('cart restoration sanitizes malformed saved lines', () => {
+  const storageKey = 'catalog-test-cart';
+  window.localStorage.setItem(storageKey, JSON.stringify([
+    { key: '1:1:1', name: 'Футболка', price: '120', quantity: '2.8' },
+    { key: 'invalid-price', price: 'bad', quantity: 1 },
+    { key: 'invalid-quantity', price: 90, quantity: 0 },
+  ]));
+
+  expect(readCart(storageKey)).toEqual([{
+    key: '1:1:1',
+    name: 'Футболка',
+    color: '',
+    size: '',
+    image: '',
+    price: 120,
+    quantity: 2,
+  }]);
+  window.localStorage.removeItem(storageKey);
 });
