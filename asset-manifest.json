@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/react-test-task/static/css/main.9388c811.css",
+    "main.js": "/react-test-task/static/js/main.94488fe4.js",
+    "index.html": "/react-test-task/index.html",
+    "main.9388c811.css.map": "/react-test-task/static/css/main.9388c811.css.map",
+    "main.94488fe4.js.map": "/react-test-task/static/js/main.94488fe4.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.9388c811.css",
+    "static/js/main.94488fe4.js"
+  ]
+}
