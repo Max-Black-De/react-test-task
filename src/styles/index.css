@@ -25,6 +25,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 3px solid #d88b6d;
   outline-offset: 3px;
 }
+.sort-field select:focus-visible { outline-color: var(--ink); }
 
 a { color: inherit; text-decoration: none; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
