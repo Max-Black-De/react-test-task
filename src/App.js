@@ -4,6 +4,7 @@ import Header from './components/Header';
 import CatalogPage from './pages/CatalogPage';
 import ProductPage from './pages/ProductPage';
 import CartPage from './pages/CartPage';
+import { getAppHref, getAppPathname } from './utils/routes';
 import {
   addCartItem,
   PROMO_CODE,
@@ -16,7 +17,7 @@ const CART_STORAGE_KEY = 'az-academy-cart';
 const PROMO_STORAGE_KEY = 'az-academy-promo';
 
 function getRoute() {
-  const { pathname } = window.location;
+  const pathname = getAppPathname();
   if (pathname === '/' || pathname === '/products') return { page: 'catalog' };
   if (pathname === '/cart') return { page: 'cart' };
 
@@ -83,7 +84,7 @@ export default function App() {
   }, [promoCode]);
 
   function navigate(path) {
-    window.history.pushState({}, '', path);
+    window.history.pushState({}, '', getAppHref(path));
     setRoute(getRoute());
     window.scrollTo(0, 0);
   }

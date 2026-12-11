@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import formatPrice from '../utils/formatPrice';
 import { getCartSummary, getPromoDiscount, PROMO_CODE } from '../utils/catalog';
+import { getAppHref } from '../utils/routes';
 
 export default function CartPage({ cart, onQuantityChange, onRemove, navigate, promoCode, onPromoCodeChange }) {
   const summary = getCartSummary(cart);
@@ -46,7 +47,7 @@ export default function CartPage({ cart, onQuantityChange, onRemove, navigate, p
             {cart.map((item) => (
               <article className="cart-item" key={item.key}>
                 <div className="cart-item-image">
-                  {item.image ? <img src={item.image} alt={item.name} /> : <span className="image-placeholder">A—Z</span>}
+                  {item.image ? <img src={getAppHref(item.image)} alt={item.name} /> : <span className="image-placeholder">A—Z</span>}
                 </div>
                 <div className="cart-item-info">
                   <p className="product-brand">{item.color}</p>

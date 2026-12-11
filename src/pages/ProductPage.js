@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import formatPrice from '../utils/formatPrice';
 import { getVariantSelection } from '../utils/catalog';
+import { getAppHref } from '../utils/routes';
 
 const COLOR_SWATCHES = {
   'черный': '#252525',
@@ -45,7 +46,7 @@ export default function ProductPage({ product, sizes, onAdd, navigate, search, u
         <section className="gallery" aria-label="Изображения товара">
           <div className="gallery-main">
             {images.length ? (
-              <img src={images[imageIndex] || images[0]} alt={`${product.name}, ${selectedColor.name}`} />
+              <img src={getAppHref(images[imageIndex] || images[0])} alt={`${product.name}, ${selectedColor.name}`} />
             ) : (
               <div className="image-placeholder">A—Z</div>
             )}

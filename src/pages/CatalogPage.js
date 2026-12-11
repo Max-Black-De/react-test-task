@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AppLink from '../components/AppLink';
 import formatPrice from '../utils/formatPrice';
 import { getMinimumPrice, hasAvailableStock } from '../utils/catalog';
+import { getAppHref } from '../utils/routes';
 
 export default function CatalogPage({ products, navigate }) {
   const [query, setQuery] = useState('');
@@ -70,7 +71,7 @@ export default function CatalogPage({ products, navigate }) {
                 aria-label={`${product.name}, ${formatPrice(getMinimumPrice(product))}`}
               >
                 <span className="product-image-wrap">
-                  {image ? <img src={image} alt={product.name} className="product-image" /> : <span className="image-placeholder">A—Z</span>}
+                  {image ? <img src={getAppHref(image)} alt={product.name} className="product-image" /> : <span className="image-placeholder">A—Z</span>}
                   {!hasAvailableStock(product) && <span className="sold-out-tag">Нет размеров</span>}
                 </span>
                 <span className="product-card-info">

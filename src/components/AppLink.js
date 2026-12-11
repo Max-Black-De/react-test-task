@@ -1,9 +1,10 @@
 import React from 'react';
+import { getAppHref } from '../utils/routes';
 
 export default function AppLink({ to, navigate, className, children, ...props }) {
   return (
     <a
-      href={to}
+      href={getAppHref(to)}
       className={className}
       onClick={(event) => {
         if (

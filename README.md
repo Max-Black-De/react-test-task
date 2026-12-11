@@ -21,6 +21,10 @@ npm start
 
 Приложение откроется на `http://localhost:3000`.
 
+## Публикация
+
+Приложение опубликовано на [GitHub Pages](https://max-black-de.github.io/react-test-task/).
+
 ## Проверки
 
 ```bash
