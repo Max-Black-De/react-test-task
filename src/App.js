@@ -3,13 +3,18 @@ import { getProducts, getSizes } from './services/api';
 import {
   addCartItem,
   getCartSummary,
+  getPromoDiscount,
   getMinimumPrice,
+  getVariantSelection,
   hasAvailableStock,
   readCart,
+  updateVariantSearch,
   updateCartQuantity,
 } from './utils/catalog';
 
 const CART_STORAGE_KEY = 'az-academy-cart';
+const PROMO_STORAGE_KEY = 'az-academy-promo';
+const PROMO_CODE = 'SALE10';
 const COLOR_SWATCHES = {
   'черный': '#252525',
   'белый': '#fff',
@@ -23,11 +28,11 @@ const COLOR_SWATCHES = {
 
 function getRoute() {
   const { pathname } = window.location;
-  if (pathname === '/' || pathname === '/products') return { page: 'catalog' };
+  if (pathname === '/' || pathname === '/products') return { page: 'catalog', search: window.location.search };
   if (pathname === '/cart') return { page: 'cart' };
 
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
-  if (productMatch) return { page: 'product', productId: productMatch[1] };
+  if (productMatch) return { page: 'product', productId: productMatch[1], search: window.location.search };
   return { page: 'notFound' };
 }
 
@@ -36,6 +41,14 @@ function formatPrice(price) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(price);
+}
+
+function readPromoCode() {
+  try {
+    return window.localStorage.getItem(PROMO_STORAGE_KEY) === PROMO_CODE ? PROMO_CODE : '';
+  } catch {
+    return '';
+  }
 }
 
 function AppLink({ to, navigate, className, children, ...props }) {
@@ -61,8 +74,9 @@ function AppLink({ to, navigate, className, children, ...props }) {
   );
 }
 
-function Header({ navigate, cart }) {
+function Header({ navigate, cart, promoCode }) {
   const summary = getCartSummary(cart);
+  const total = summary.total - getPromoDiscount(summary.total, promoCode);
 
   return (
     <header className="site-header">
@@ -77,7 +91,7 @@ function Header({ navigate, cart }) {
             <span className="cart-icon" aria-hidden="true">▱</span>
             <span>Корзина</span>
             <span className="cart-badge">{summary.quantity}</span>
-            <span className="cart-total">{formatPrice(summary.total)}</span>
+            <span className="cart-total">{formatPrice(total)}</span>
           </AppLink>
         </nav>
       </div>
@@ -175,19 +189,21 @@ function CatalogPage({ products, navigate }) {
   );
 }
 
-function ProductPage({ product, sizes, onAdd, navigate }) {
-  const [selectedColorId, setSelectedColorId] = useState(product.colors[0]?.id);
-  const [selectedSizeId, setSelectedSizeId] = useState(null);
+function ProductPage({ product, sizes, onAdd, navigate, search, updateVariant }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
-  const selectedColor = product.colors.find((color) => color.id === selectedColorId);
+  const { color: selectedColor, size: selectedSize } = getVariantSelection(product, sizes, search);
+  const selectedColorId = selectedColor?.id;
+  const selectedSizeId = selectedSize?.id;
   const images = selectedColor?.images || [];
-  const selectedSize = sizes.find((size) => size.id === selectedSizeId);
+
+  useEffect(() => {
+    setImageIndex(0);
+    setAdded(false);
+  }, [selectedColorId, selectedSizeId]);
 
   function chooseColor(colorId) {
-    setSelectedColorId(colorId);
-    setSelectedSizeId(null);
-    setImageIndex(0);
+    updateVariant(colorId, null);
     setAdded(false);
   }
 
@@ -267,7 +283,7 @@ function ProductPage({ product, sizes, onAdd, navigate }) {
                     type="button"
                     disabled={!available}
                     className={`size-option${selectedSizeId === size.id ? ' is-selected' : ''}`}
-                    onClick={() => { setSelectedSizeId(size.id); setAdded(false); }}
+                    onClick={() => { updateVariant(selectedColor.id, size.id); setAdded(false); }}
                     aria-pressed={selectedSizeId === size.id}
                     title={available ? `${size.name}, ${size.number}` : 'Нет в наличии'}
                   >
@@ -293,8 +309,33 @@ function ProductPage({ product, sizes, onAdd, navigate }) {
   );
 }
 
-function CartPage({ cart, onQuantityChange, onRemove, navigate }) {
+function CartPage({ cart, onQuantityChange, onRemove, navigate, promoCode, onPromoCodeChange }) {
   const summary = getCartSummary(cart);
+  const discount = getPromoDiscount(summary.total, promoCode);
+  const total = summary.total - discount;
+  const [promoInput, setPromoInput] = useState(promoCode);
+  const [promoMessage, setPromoMessage] = useState('');
+  const [promoError, setPromoError] = useState(false);
+
+  function applyPromo(event) {
+    event.preventDefault();
+    if (promoInput.trim().toUpperCase() === PROMO_CODE) {
+      onPromoCodeChange(PROMO_CODE);
+      setPromoInput(PROMO_CODE);
+      setPromoMessage('Скидка 10% применена.');
+      setPromoError(false);
+      return;
+    }
+    setPromoMessage('Промокод не найден.');
+    setPromoError(true);
+  }
+
+  function clearPromo() {
+    onPromoCodeChange('');
+    setPromoInput('');
+    setPromoMessage('Промокод удалён.');
+    setPromoError(false);
+  }
 
   return (
     <main className="page-shell">
@@ -336,8 +377,27 @@ function CartPage({ cart, onQuantityChange, onRemove, navigate }) {
           <aside className="cart-summary">
             <h2>Ваш заказ</h2>
             <div className="summary-row"><span>Товары ({summary.quantity})</span><span>{formatPrice(summary.total)}</span></div>
+            <form className="promo-form" onSubmit={applyPromo}>
+              <label htmlFor="promo-code">Промокод</label>
+              <div className="promo-control">
+                <input
+                  id="promo-code"
+                  type="text"
+                  value={promoInput}
+                  onChange={(event) => setPromoInput(event.target.value)}
+                  placeholder={PROMO_CODE}
+                  autoComplete="off"
+                />
+                <button className="secondary-button" type="submit">Применить</button>
+              </div>
+              <p className={`promo-message${promoError ? ' is-error' : ''}`} role="status">
+                {promoMessage || (promoCode ? 'Скидка 10% применена.' : `Введите ${PROMO_CODE} для скидки 10%.`)}
+              </p>
+              {promoCode && <button type="button" className="remove-button" onClick={clearPromo}>Убрать промокод</button>}
+            </form>
+            {discount > 0 && <div className="summary-row discount-row"><span>Скидка (SALE10)</span><span>−{formatPrice(discount)}</span></div>}
             <div className="summary-divider" />
-            <div className="summary-total"><span>Итого</span><strong>{formatPrice(summary.total)}</strong></div>
+            <div className="summary-total"><span>Итого</span><strong>{formatPrice(total)}</strong></div>
           </aside>
         </div>
       ) : (
@@ -359,6 +419,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [cart, setCart] = useState(() => readCart(CART_STORAGE_KEY));
+  const [promoCode, setPromoCode] = useState(readPromoCode);
 
   useEffect(() => {
     let active = true;
@@ -391,10 +452,25 @@ function App() {
     }
   }, [cart]);
 
+  useEffect(() => {
+    try {
+      if (promoCode) window.localStorage.setItem(PROMO_STORAGE_KEY, promoCode);
+      else window.localStorage.removeItem(PROMO_STORAGE_KEY);
+    } catch {
+      // Storage can be disabled by the browser; the current discount still works.
+    }
+  }, [promoCode]);
+
   function navigate(path) {
     window.history.pushState({}, '', path);
     setRoute(getRoute());
     window.scrollTo(0, 0);
+  }
+
+  function updateVariant(colorId, sizeId) {
+    const search = updateVariantSearch(window.location.search, colorId, sizeId);
+    window.history.pushState({}, '', `${window.location.pathname}${search}`);
+    setRoute(getRoute());
   }
 
   function addToCart(product, color, size) {
@@ -423,7 +499,7 @@ function App() {
 
   return (
     <div className="app">
-      <Header navigate={navigate} cart={cart} />
+      <Header navigate={navigate} cart={cart} promoCode={promoCode} />
       {loading ? (
         <main className="page-shell"><div className="loading-state" role="status"><span className="loader" />Загружаем каталог…</div></main>
       ) : loadError ? (
@@ -433,9 +509,9 @@ function App() {
       ) : route.page === 'product' && !product ? (
         <main className="page-shell"><div className="empty-state"><span className="empty-state-icon" aria-hidden="true">?</span><h1>Товар не найден</h1><p>Возможно, товар был удалён или ссылка устарела.</p><button className="primary-button" type="button" onClick={() => navigate('/')}>Вернуться в каталог</button></div></main>
       ) : route.page === 'product' ? (
-        <ProductPage key={product.id} product={product} sizes={sizes} onAdd={addToCart} navigate={navigate} />
+        <ProductPage key={product.id} product={product} sizes={sizes} onAdd={addToCart} navigate={navigate} search={route.search} updateVariant={updateVariant} />
       ) : route.page === 'cart' ? (
-        <CartPage cart={cart} onQuantityChange={changeQuantity} onRemove={removeItem} navigate={navigate} />
+        <CartPage cart={cart} onQuantityChange={changeQuantity} onRemove={removeItem} navigate={navigate} promoCode={promoCode} onPromoCodeChange={setPromoCode} />
       ) : (
         <main className="page-shell"><div className="empty-state"><h1>Страница не найдена</h1><button className="primary-button" type="button" onClick={() => navigate('/')}>На главную</button></div></main>
       )}

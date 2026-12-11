@@ -2,7 +2,10 @@ import {
   addCartItem,
   getCartSummary,
   getMinimumPrice,
+  getPromoDiscount,
+  getVariantSelection,
   hasAvailableStock,
+  updateVariantSearch,
   updateCartQuantity,
 } from './catalog';
 
@@ -23,4 +26,14 @@ test('catalog stock and cart totals use the selected product variant', () => {
 
   cart = updateCartQuantity(cart, line.key, -4);
   expect(cart[0].quantity).toBe(1);
+
+  const sizes = [{ id: 1, name: 'XS' }, { id: 2, name: 'S' }];
+  const selection = getVariantSelection({
+    colors: [{ id: 1, sizes: [1] }, { id: 2, sizes: [2] }],
+  }, sizes, '?color=2&size=2');
+  expect(selection.color.id).toBe(2);
+  expect(selection.size.id).toBe(2);
+  expect(updateVariantSearch('?color=1&size=1&source=catalog', 2, null)).toBe('?color=2&source=catalog');
+  expect(getPromoDiscount(1000, 'SALE10')).toBe(100);
+  expect(getPromoDiscount(1000, '')).toBe(0);
 });

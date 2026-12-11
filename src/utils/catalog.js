@@ -32,6 +32,30 @@ export function getCartSummary(cart) {
   }), { quantity: 0, total: 0 });
 }
 
+export function getVariantSelection(product, sizes, search) {
+  const params = new URLSearchParams(search);
+  const color = product.colors.find((item) => String(item.id) === params.get('color')) || product.colors[0] || null;
+  const size = sizes.find((item) => (
+    String(item.id) === params.get('size') &&
+    color?.sizes.some((id) => String(id) === String(item.id))
+  )) || null;
+  return { color, size };
+}
+
+export function updateVariantSearch(search, colorId, sizeId) {
+  const params = new URLSearchParams(search);
+  if (colorId == null) params.delete('color');
+  else params.set('color', String(colorId));
+  if (sizeId == null) params.delete('size');
+  else params.set('size', String(sizeId));
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+export function getPromoDiscount(subtotal, promoCode) {
+  return promoCode === 'SALE10' ? Math.round(subtotal * 10) / 100 : 0;
+}
+
 export function readCart(storageKey) {
   try {
     const savedCart = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
